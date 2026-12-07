@@ -1,4 +1,5 @@
-name: ChargeGuard Project Inspection
+
+name: ChargeGuard Android APK Build
 
 on:
   workflow_dispatch:
@@ -7,47 +8,32 @@ on:
       - main
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Verify ZIP archive
-        run: |
-          echo "Checking original project archive..."
-          ls -lah
-          test -f "charge guard.zip"
-          echo "ZIP archive found!"
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-      - name: Inspect ZIP contents
+      - name: Extract original project
         run: |
-          echo "===== ORIGINAL ZIP STRUCTURE ====="
-          unzip -l "charge guard.zip"
+          unzip -o "charge guard.zip" -d extracted
 
-      - name: Extract project
+      - name: Build ChargeGuard APK
         run: |
-          mkdir extracted
-          unzip -q "charge guard.zip" -d extracted
+          cd extracted/ChargeGuard
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Find Android project files
-        run: |
-          echo "===== PROJECT ROOTS ====="
-          find extracted -type f \
-            \( -name "settings.gradle" \
-            -o -name "settings.gradle.kts" \
-            -o -name "gradlew" \
-            -o -name "build.gradle" \
-            -o -name "build.gradle.kts" \
-            -o -name "gradle-wrapper.properties" \) \
-            -print
-
-      - name: Inspect Android modules
-        run: |
-          echo "===== ANDROID MODULES ====="
-          find extracted -name AndroidManifest.xml -print
-          echo "===== SOURCE FOLDERS ====="
-          find extracted -type d \
-            \( -name java -o -name kotlin -o -name src \) \
-            -print
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChargeGuard-APK
+          path: extracted/ChargeGuard/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
