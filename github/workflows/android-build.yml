@@ -1,0 +1,35 @@
+name: ChargeGuard Android APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract original project
+        run: |
+          unzip -o "charge guard.zip" -d extracted
+          find extracted -name settings.gradle.kts -print
+
+      - name: Build APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle.kts | head -n 1)")
+          echo "Project directory: $PROJECT_DIR"
+          chmod +x "$PROJECT_DIR/gradlew"
+          cd "$PROJECT_DIR"
+          gradle wrapper --gradle-version 8.9
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChargeGuard-APK
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
