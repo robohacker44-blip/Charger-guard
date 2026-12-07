@@ -1,0 +1,53 @@
+name: ChargeGuard Project Inspection
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify ZIP archive
+        run: |
+          echo "Checking original project archive..."
+          ls -lah
+          test -f "charge guard.zip"
+          echo "ZIP archive found!"
+
+      - name: Inspect ZIP contents
+        run: |
+          echo "===== ORIGINAL ZIP STRUCTURE ====="
+          unzip -l "charge guard.zip"
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q "charge guard.zip" -d extracted
+
+      - name: Find Android project files
+        run: |
+          echo "===== PROJECT ROOTS ====="
+          find extracted -type f \
+            \( -name "settings.gradle" \
+            -o -name "settings.gradle.kts" \
+            -o -name "gradlew" \
+            -o -name "build.gradle" \
+            -o -name "build.gradle.kts" \
+            -o -name "gradle-wrapper.properties" \) \
+            -print
+
+      - name: Inspect Android modules
+        run: |
+          echo "===== ANDROID MODULES ====="
+          find extracted -name AndroidManifest.xml -print
+          echo "===== SOURCE FOLDERS ====="
+          find extracted -type d \
+            \( -name java -o -name kotlin -o -name src \) \
+            -print
